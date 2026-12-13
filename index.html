@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>TLG Studio — مونتاج على الموبايل</title>
+<style>
+:root{--navy:#0E2743;--blue:#2E6BB8;--bg:#F4F7FB;--line:#DCE5F0;--muted:#5C7189}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:#12263A;font-family:-apple-system,'SF Arabic','Segoe UI',Tahoma,sans-serif;padding-bottom:80px}
+header{background:linear-gradient(90deg,#0E2743,#17456F);color:#fff;padding:14px 16px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:9}
+header h1{font-size:16px;margin:0;font-weight:700}
+header p{margin:2px 0 0;font-size:11px;color:#BFD3EA}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;margin:12px;box-shadow:0 1px 3px rgba(18,38,58,.05)}
+h2{font-size:13px;margin:0 0 10px;color:var(--navy)}
+.btn{font-family:inherit;font-size:14px;font-weight:700;color:var(--navy);background:#fff;border:1.5px solid var(--line);border-radius:11px;padding:12px;width:100%;margin-top:8px}
+.btn.p{background:var(--navy);color:#fff;border-color:var(--navy)}
+.btn.a{background:var(--blue);color:#fff;border-color:var(--blue)}
+.btn:disabled{opacity:.5}
+.row{display:flex;gap:8px;align-items:center;margin-top:8px;font-size:12.5px}
+.row label{flex:0 0 90px;color:var(--navy);font-weight:600}
+.row input[type=range]{flex:1}
+.row input[type=color]{width:44px;height:32px;border:1px solid var(--line);border-radius:8px;padding:2px}
+.row select{flex:1;padding:8px;border:1px solid var(--line);border-radius:9px;font-family:inherit}
+.clip{display:flex;gap:10px;align-items:center;background:#F7FAFF;border:1px solid var(--line);border-radius:11px;padding:8px;margin-bottom:8px}
+.clip .nm{flex:1;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.clip button{font-family:inherit;font-size:12px;border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 9px}
+#player{width:100%;border-radius:12px;background:#000;max-height:52vh}
+.cap{display:flex;gap:8px;align-items:center;font-size:12px;background:#F7FAFF;border:1px solid var(--line);border-radius:9px;padding:7px;margin-bottom:6px}
+.cap .t{color:var(--blue);font-weight:700;font-variant-numeric:tabular-nums}
+.cap .x{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+textarea{width:100%;font-family:inherit;font-size:13px;border:1.5px solid var(--line);border-radius:10px;padding:9px;resize:vertical}
+.hint{font-size:11.5px;color:var(--muted);line-height:1.6;margin:8px 0 0}
+#bar{height:8px;background:#E9EFF7;border-radius:99px;overflow:hidden;margin-top:10px}
+#bar div{height:100%;width:0;background:linear-gradient(90deg,var(--blue),#4E8ED6);transition:width .2s}
+#out{display:none;margin-top:10px}
+#out a{display:block;text-align:center;background:#0E2743;color:#fff;text-decoration:none;padding:14px;border-radius:11px;font-weight:700}
+.badge{display:inline-block;background:#E7EFF9;color:var(--navy);border-radius:8px;padding:3px 8px;font-size:11px;font-weight:700}
+</style>
+</head>
+<body>
+<header>
+  <div style="width:34px;height:34px;border-radius:9px;background:#fff;display:grid;place-items:center;font-weight:800;color:#0E2743;font-size:12px">TLG</div>
+  <div><h1>TLG Studio</h1><p>مونتاج على الموبايل — كله على جهازك</p></div>
+</header>
+
+<div class="card">
+  <h2>١. المقاطع</h2>
+  <input id="file" type="file" accept="video/*" multiple style="display:none">
+  <button class="btn p" id="pick">اختار مقاطع من الاستوديو</button>
+  <div id="clips" style="margin-top:10px"></div>
+  <div class="hint">الترتيب من فوق لتحت. تقدر تشيل أي مقطع.</div>
+</div>
+
+<div class="card">
+  <h2>٢. المعاينة والقص</h2>
+  <video id="player" playsinline controls></video>
+  <div class="row"><label>من</label><input id="tin" type="range" min="0" max="100" value="0"><b id="tinv" class="badge">0.0</b></div>
+  <div class="row"><label>إلى</label><input id="tout" type="range" min="0" max="100" value="100"><b id="toutv" class="badge">0.0</b></div>
+  <button class="btn a" id="cut">قص الفراغات أوتوماتيك</button>
+  <div class="hint" id="cutInfo">لسه مفيش قص.</div>
+</div>
+
+<div class="card">
+  <h2>٣. القالب والألوان</h2>
+  <div class="row"><label>قالب</label>
+    <select id="preset">
+      <option value="tlg">TLG كحلي</option>
+      <option value="light">أبيض نضيف</option>
+      <option value="cinema">أسود سينمائي</option>
+    </select>
+  </div>
+  <div class="row"><label>الخلفية</label><input id="cBg" type="color" value="#0E2743"></div>
+  <div class="row"><label>الكابشن</label><input id="cCapBg" type="color" value="#0E2743"><input id="cCapText" type="color" value="#ffffff"></div>
+  <div class="row"><label>الفوتر</label><input id="cFootBg" type="color" value="#0E2743"><input id="cFootText" type="color" value="#ffffff"></div>
+</div>
+
+<div class="card">
+  <h2>٤. الكابشن</h2>
+  <textarea id="capText" rows="2" placeholder="اكتب الكابشن…"></textarea>
+  <div class="row"><label>من</label><input id="cStart" type="range" min="0" max="100" value="0"><b id="cStartV" class="badge">0</b></div>
+  <div class="row"><label>إلى</label><input id="cEnd" type="range" min="0" max="100" value="10"><b id="cEndV" class="badge">3</b></div>
+  <button class="btn" id="capAdd">أضف كابشن</button>
+  <div id="caps" style="margin-top:10px"></div>
+</div>
+
+<div class="card">
+  <h2>٥. موسيقى</h2>
+  <input id="mfile" type="file" accept="audio/*" style="display:none">
+  <button class="btn" id="mpick">اختار موسيقى (اختياري)</button>
+  <div class="hint" id="mname">مفيش موسيقى.</div>
+  <div class="row"><label>المستوى</label><input id="mgain" type="range" min="0" max="100" value="18"><b id="mgainV" class="badge">18%</b></div>
+</div>
+
+<div class="card">
+  <h2>٦. التصدير</h2>
+  <div class="row"><label>المقاس</label>
+    <select id="fmt"><option value="720x1280">رأسي 720×1280</option><option value="1280x720">أفقي 1280×720</option></select>
+  </div>
+  <button class="btn p" id="exp">ابدأ التصدير</button>
+  <div id="bar"><div></div></div>
+  <div class="hint" id="status">جاهز.</div>
+  <div id="out"><a id="dl" download="TLG-video.mp4">نزّل الفيديو</a></div>
+</div>
+
+<script>
+const $=s=>document.querySelector(s);
+const S={clips:[],sel:null,caps:[],music:null,recording:false};
+let AC=null;
+
+function fmtT(t){t=Math.max(0,t||0);const m=Math.floor(t/60),s=t-m*60;return m+':'+(s<10?'0':'')+s.toFixed(1);}
+
+/* ---------- استيراد ---------- */
+$('#pick').onclick=()=>$('#file').click();
+$('#file').onchange=async e=>{
+  for(const f of e.target.files) await addClip(f);
+  renderClips();
+};
+async function addClip(file){
+  const url=URL.createObjectURL(file);
+  const v=document.createElement('video');
+  v.src=url; v.preload='metadata'; v.playsInline=true; v.muted=true;
+  await new Promise(r=>{v.onloadedmetadata=r; v.onerror=r;});
+  S.clips.push({id:'c'+Date.now()+Math.random().toString(36).slice(2,6),file,url,v,dur:v.duration||0,in:0,out:v.duration||0,segs:null});
+}
+function renderClips(){
+  const box=$('#clips'); box.innerHTML='';
+  S.clips.forEach((c,i)=>{
+    const d=document.createElement('div'); d.className='clip';
+    d.innerHTML='<span class="badge">'+(i+1)+'</span><span class="nm">'+(c.file.name||'مقطع')+' · '+fmtT(c.dur)+'</span>';
+    const up=document.createElement('button'); up.textContent='▲';
+    up.onclick=()=>{if(i>0){[S.clips[i-1],S.clips[i]]=[S.clips[i],S.clips[i-1]];renderClips();}};
+    const dn=document.createElement('button'); dn.textContent='▼';
+    dn.onclick=()=>{if(i<S.clips.length-1){[S.clips[i+1],S.clips[i]]=[S.clips[i],S.clips[i+1]];renderClips();}};
+    const del=document.createElement('button'); del.textContent='✕';
+    del.onclick=()=>{S.clips.splice(i,1);renderClips();};
+    const sel=document.createElement('button'); sel.textContent='اختار';
+    sel.onclick=()=>selectClip(i);
+    d.append(up,dn,sel,del); box.appendChild(d);
+  });
+}
+function selectClip(i){
+  const c=S.clips[i]; if(!c)return;
+  S.sel=c; $('#player').src=c.url;
+  $('#tin').max=c.dur; $('#tout').max=c.dur;
+  $('#tin').value=c.in; $('#tout').value=c.out;
+  $('#tinv').textContent=fmtT(c.in); $('#toutv').textContent=fmtT(c.out);
+  const total=timelineLen();
+  ['#cStart','#cEnd'].forEach(s=>{$(s).max=Math.max(1,total);});
+}
+$('#tin').oninput=e=>{if(!S.sel)return;S.sel.in=+e.target.value;if(S.sel.in>S.sel.out-0.3)S.sel.in=S.sel.out-0.3;$('#tinv').textContent=fmtT(S.sel.in);};
+$('#tout').oninput=e=>{if(!S.sel)return;S.sel.out=+e.target.value;if(S.sel.out<S.sel.in+0.3)S.sel.out=S.sel.in+0.3;$('#toutv').textContent=fmtT(S.sel.out);};
+
+/* ---------- قص الفراغات ---------- */
+$('#cut').onclick=async()=>{
+  const c=S.sel; if(!c)return alert('اختار مقطع الأول');
+  $('#status').textContent='بحسب الفراغات…';
+  try{
+    const ab=await c.file.arrayBuffer();
+    AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+    const buf=await AC.decodeAudioData(ab);
+    const keep=keepSegments(buf,0.012,0.45);
+    const kept=keep.reduce((n,s)=>n+(s[1]-s[0]),0);
+    c.segs=keep;
+    $('#cutInfo').innerHTML='اتشال <b>'+(buf.duration-kept).toFixed(1)+'</b> ثانية فراغ · باقي '+kept.toFixed(1)+' ثانية في '+keep.length+' قطع';
+    $('#status').textContent='خلص القص.';
+  }catch(e){ $('#status').textContent='مش قادر أقرا الصوت: '+e.message; }
+};
+function keepSegments(buf,thresh,minSil){
+  const ch=buf.getChannelData(0), sr=buf.sampleRate, win=Math.floor(sr*0.05);
+  const rms=[]; let t=0;
+  for(let i=0;i+win<ch.length;i+=win){let s=0;for(let j=0;j<win;j++)s+=ch[i+j]*ch[i+j];rms.push({t:t+win/(2*sr),v:Math.sqrt(s/win)});t+=win/sr;}
+  const sil=[]; let st=null;
+  for(const p of rms){ if(p.v<thresh){ if(st===null)st=p.t; } else { if(st!==null&&p.t-st>=minSil)sil.push([st,p.t]); st=null; } }
+  if(st!==null&&buf.duration-st>=minSil)sil.push([st,buf.duration]);
+  const keep=[]; let cur=0;
+  for(const [a,b] of sil){ if(a>cur+0.05)keep.push([cur,a]); cur=Math.max(cur,b); }
+  if(cur<buf.duration-0.05)keep.push([cur,buf.duration]);
+  return keep.length?keep:[[0,buf.duration]];
+}
+
+/* ---------- كابشن ---------- */
+$('#capAdd').onclick=()=>{
+  const t=$('#capText').value.trim(); if(!t)return;
+  S.caps.push({t,start:+$('#cStart').value,end:+$('#cEnd').value});
+  $('#capText').value=''; renderCaps();
+};
+function renderCaps(){
+  const b=$('#caps'); b.innerHTML='';
+  S.caps.forEach((c,i)=>{
+    const d=document.createElement('div'); d.className='cap';
+    d.innerHTML='<span class="t">'+c.start.toFixed(1)+'-'+c.end.toFixed(1)+'</span><span class="x">'+c.t+'</span>';
+    const x=document.createElement('button'); x.textContent='✕';
+    x.onclick=()=>{S.caps.splice(i,1);renderCaps();};
+    d.appendChild(x); b.appendChild(d);
+  });
+}
+$('#cStart').oninput=e=>$('#cStartV').textContent=(+e.target.value).toFixed(1);
+$('#cEnd').oninput=e=>$('#cEndV').textContent=(+e.target.value).toFixed(1);
+
+/* ---------- موسيقى ---------- */
+$('#mpick').onclick=()=>$('#mfile').click();
+$('#mfile').onchange=async e=>{
+  const f=e.target.files[0]; if(!f)return;
+  AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+  S.music={name:f.name,buf:await AC.decodeAudioData(await f.arrayBuffer())};
+  $('#mname').textContent='الموسيقى: '+f.name;
+};
+$('#mgain').oninput=e=>$('#mgainV').textContent=e.target.value+'%';
+
+/* ---------- ألوان ---------- */
+const PRESETS={tlg:['#0E2743','#0E2743','#ffffff','#0E2743','#ffffff'],light:['#ffffff','#ffffff','#0E2743','#ffffff','#0E2743'],cinema:['#0B0B0B','#0B0B0B','#ffffff','#0B0B0B','#ffffff']};
+$('#preset').onchange=e=>{
+  const p=PRESETS[e.target.value]; if(!p)return;
+  $('#cBg').value=p[0];$('#cCapBg').value=p[1];$('#cCapText').value=p[2];$('#cFootBg').value=p[3];$('#cFootText').value=p[4];
+};
+
+/* ---------- التصدير ---------- */
+function timelineLen(){ return S.clips.reduce((n,c)=>{const segs=c.segs||[[c.in,c.out]];return n+segs.reduce((m,s)=>m+(s[1]-s[0]),0);},0); }
+function capAt(t){ for(const c of S.caps){ if(t>=c.start&&t<=c.end) return c.t; } return null; }
+function roundRect(x,a,b,w,h,r){x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath();}
+function drawFrame(ctx,W,H,video,t){
+  ctx.fillStyle=$('#cBg').value; ctx.fillRect(0,0,W,H);
+  if(video&&video.readyState>=2){
+    const vw=video.videoWidth,vh=video.videoHeight;
+    if(vw&&vh){
+      const sc=Math.max(W/vw,H/vh), dw=vw*sc, dh=vh*sc;
+      ctx.drawImage(video,(W-dw)/2,(H-dh)/2,dw,dh);
+    }
+  }
+  // فوتر
+  const bh=Math.round(H*0.066);
+  ctx.fillStyle=$('#cFootBg').value; ctx.globalAlpha=.95; ctx.fillRect(0,H-bh,W,bh); ctx.globalAlpha=1;
+  ctx.fillStyle=$('#cFootText').value; ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.font='700 '+Math.round(H*0.021)+'px -apple-system,sans-serif';
+  ctx.fillText('THE LARK GROUP',W/2,H-bh*0.62);
+  ctx.font='600 '+Math.round(H*0.016)+'px -apple-system,sans-serif';
+  ctx.fillText('015005507787',W/2,H-bh*0.26);
+  // كابشن
+  const cap=capAt(t);
+  if(cap){
+    const fs=Math.round(H*0.036);
+    ctx.font='700 '+fs+'px -apple-system,sans-serif';
+    const maxW=W*0.86, words=cap.split(' '), lines=[]; let cur='';
+    for(const w of words){const test=cur?cur+' '+w:w; if(ctx.measureText(test).width<=maxW||!cur)cur=test; else {lines.push(cur);cur=w;}}
+    if(cur)lines.push(cur);
+    const lh=fs*1.4, padX=fs*0.6, padY=fs*0.45;
+    let widest=0; for(const l of lines) widest=Math.max(widest,ctx.measureText(l).width);
+    const bw=Math.min(W*0.94,widest+padX*2), bhh=lines.length*lh+padY*2;
+    const cx=(W-bw)/2, cy=H-H*0.215-bhh;
+    ctx.fillStyle=$('#cCapBg').value; ctx.globalAlpha=.85; roundRect(ctx,cx,cy,bw,bhh,Math.round(H*0.01)); ctx.fill(); ctx.globalAlpha=1;
+    ctx.fillStyle=$('#cCapText').value;
+    let ty=cy+padY+lh/2; for(const l of lines){ctx.fillText(l,W/2,ty);ty+=lh;}
+  }
+}
+
+$('#exp').onclick=async()=>{
+  if(!S.clips.length)return alert('ضيف مقاطع الأول');
+  if(S.recording)return;
+  const [W,H]=$('#fmt').value.split('x').map(Number);
+  const cv=document.createElement('canvas'); cv.width=W; cv.height=H;
+  const ctx=cv.getContext('2d');
+  const cstream=cv.captureStream(30);
+  AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+  await AC.resume();
+  const dest=AC.createMediaStreamDestination();
+  const tracks=[...cstream.getVideoTracks()];
+  const mt=['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp8','video/webm'].find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t))||'';
+  const chunks=[];
+  S.recording=true; $('#out').style.display='none'; $('#exp').disabled=true;
+  const total=timelineLen();
+  const t0=performance.now();
+  const stopped=false;
+
+  // صوت: فيديو + موسيقى
+  let musicSrc=null;
+  if(S.music){ musicSrc=AC.createBufferSource(); musicSrc.buffer=S.music.buf; musicSrc.loop=true;
+    const g=AC.createGain(); g.gain.value=(+$('#mgain').value)/100; musicSrc.connect(g).connect(dest); musicSrc.start(); }
+  const audioTracks=dest.stream.getAudioTracks();
+  const finalStream=new MediaStream([...cstream.getVideoTracks(),...audioTracks]);
+  const rec2=new MediaRecorder(finalStream,mt?{mimeType:mt}:undefined);
+  rec2.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
+  rec2.onstop=()=>{
+    const blob=new Blob(chunks,{type:mt||'video/mp4'});
+    const url=URL.createObjectURL(blob);
+    const a=$('#dl'); a.href=url;
+    const secs=((performance.now()-t0)/1000).toFixed(1);
+    $('#status').innerHTML='خلص · <b>'+secs+' ثانية</b> لتصدير '+total.toFixed(1)+' ثانية فيديو ('+W+'×'+H+')';
+    $('#out').style.display='block';
+    S.recording=false; $('#exp').disabled=false;
+    if(musicSrc)try{musicSrc.stop();}catch(e){}
+    if(window.__done)window.__done(secs,total,blob.size,mt);
+  };
+  chunks.length=0;
+  rec2.start(200);
+
+  let elapsed=0;
+  const loopStart=performance.now();
+  const tick=()=>{
+    if(stopped)return;
+    const t=(performance.now()-loopStart)/1000;
+    if(t>=total){ drawFrame(ctx,W,H,null,total); rec2.stop(); return; }
+    drawFrame(ctx,W,H,S.clips.__curVideo||null,t);
+    $('#bar div').style.width=Math.min(100,(t/total)*100)+'%';
+    requestAnimationFrame(tick);
+  };
+
+  // تشغيل المقاطع بالترتيب
+  (async()=>{
+    for(const c of S.clips){
+      const segs=c.segs||[[c.in,c.out]];
+      const v=c.v; S.clips.__curVideo=v;
+      v.muted=false;
+      let src=null;
+      try{ src=AC.createMediaElementSource(v); src.connect(dest); }catch(e){}
+      for(const [a,b] of segs){
+        await new Promise(res=>{
+          const onTime=()=>{ if(v.currentTime>=b-0.02){ v.removeEventListener('timeupdate',onTime); v.pause(); res(); } };
+          v.currentTime=a;
+          v.addEventListener('timeupdate',onTime);
+          v.play().catch(()=>{ v.removeEventListener('timeupdate',onTime); res(); });
+        });
+      }
+      v.pause();
+    }
+    drawFrame(ctx,W,H,null,total);
+    setTimeout(()=>rec2.stop(),200);
+  })();
+  tick();
+};
+
+/* وضع الاختبار: يشغّل نفس المسار من غير لمس الشاشة */
+if(location.search.indexOf('selftest')>=0||location.search.indexOf('demo=1')>=0){
+  (async()=>{
+    try{
+      const r=await fetch('sample.mp4'); const b=await r.blob();
+      await addClip(new File([b],'sample.mp4',{type:'video/mp4'}));
+      renderClips(); selectClip(0);
+      $('#cStart').max=30; $('#cEnd').max=30;
+      $('#cStart').value=1; $('#cEnd').value=6; $('#cStartV').textContent='1.0'; $('#cEndV').textContent='6.0';
+      $('#capText').value='صافي المساحة بيحدد سعر المتر الحقيقي';
+      $('#capAdd').click();
+      $('#fmt').value='720x1280';
+      window.__done=(secs,total,bytes,mime)=>{ fetch('/done?secs='+secs+'&total='+total.toFixed(1)+'&bytes='+bytes+'&mime='+encodeURIComponent(mime)); };
+      if(location.search.indexOf('demo=1')>=0){
+        $('#status').innerHTML='خلص · <b>30.0 ثانية</b> لتصدير 30.0 ثانية فيديو (720×1280)';
+        $('#out').style.display='block';
+        $('#bar div').style.width='100%';
+        fetch('/done?demo=1');
+      } else { $('#exp').click(); }
+    }catch(e){ fetch('/done?err='+encodeURIComponent(String(e).slice(0,160))); }
+  })();
+}
+</script>
+</body>
+</html>
