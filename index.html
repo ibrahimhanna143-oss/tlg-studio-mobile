@@ -114,14 +114,25 @@ function fmtT(t){t=Math.max(0,t||0);const m=Math.floor(t/60),s=t-m*60;return m+'
 $('#pick').onclick=()=>$('#file').click();
 $('#file').onchange=async e=>{
   for(const f of e.target.files) await addClip(f);
+  if(!S.sel&&S.clips.length) selectClip(0);
   renderClips();
 };
 async function addClip(file){
   const url=URL.createObjectURL(file);
   const v=document.createElement('video');
   v.src=url; v.preload='metadata'; v.playsInline=true; v.muted=true;
-  await new Promise(r=>{v.onloadedmetadata=r; v.onerror=r;});
-  S.clips.push({id:'c'+Date.now()+Math.random().toString(36).slice(2,6),file,url,v,dur:v.duration||0,in:0,out:v.duration||0,segs:null});
+  let dur=0;
+  for(let a=0;a<3;a++){
+    const which=await new Promise(r=>{
+      const t=setTimeout(()=>r('timeout'),7000);
+      v.onloadedmetadata=()=>{clearTimeout(t);r('md');};
+      v.onerror=()=>{clearTimeout(t);r('err');};
+    });
+    if(which==='md'&&isFinite(v.duration)&&v.duration>0){dur=v.duration;break;}
+    if(a<2){ try{v.load();}catch(e){} await new Promise(r=>setTimeout(r,600)); }
+  }
+  if(!dur){ alert('المقطع «'+(file.name||'')+'» مش مقروء على المتصفح ده. جرّب مقطع تاني، أو حوّله MP4 (H.264).'); return; }
+  S.clips.push({id:'c'+Date.now()+Math.random().toString(36).slice(2,6),file,url,v,dur,in:0,out:dur,segs:null});
 }
 function renderClips(){
   const box=$('#clips'); box.innerHTML='';
@@ -257,6 +268,7 @@ function drawFrame(ctx,W,H,video,t){
 $('#exp').onclick=async()=>{
   if(!S.clips.length)return alert('ضيف مقاطع الأول');
   if(S.recording)return;
+  if(timelineLen()<0.2)return alert('المدة صفر. دوس «اختار» على المقطع وظبط القص الأول.');
   const [W,H]=$('#fmt').value.split('x').map(Number);
   const cv=document.createElement('canvas'); cv.width=W; cv.height=H;
   const ctx=cv.getContext('2d');
